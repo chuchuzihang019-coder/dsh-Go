@@ -137,6 +137,10 @@ android {
 
     flavorDimensions += "abi"
     productFlavors {
+        create("arm32") {
+            dimension = "abi"
+            ndk { abiFilters += "armeabi-v7a" }
+        }
         create("arm64") {
             dimension = "abi"
             ndk { abiFilters += "arm64-v8a" }
@@ -151,6 +155,9 @@ android {
         getByName("main") {
             jniLibs.srcDir(File(tawcrootOut, "jniLibs"))
             jniLibs.srcDir(File(rootPtyOut, "jniLibs"))
+        }
+        getByName("arm32") {
+            // remote-only client: no bundled Linux runtime
         }
         getByName("arm64") {
             assets.srcDir(File(runtimeOut, "arm64-v8a/assets"))
