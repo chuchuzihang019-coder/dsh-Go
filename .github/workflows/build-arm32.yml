@@ -1,0 +1,30 @@
+name: build-arm32
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+      - name: pub get
+        run: flutter pub get
+        working-directory: app
+      - name: build arm32 profile (remote-only)
+        run: cd tooling && bash build-apk.sh -f arm32 --profile --no-companion
+      - name: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: dsh-go-arm32
+          path: app/build/app/outputs/flutter-apk/app-arm32-profile.apk
