@@ -72,9 +72,9 @@ while (($#)); do
 done
 
 case "$flavor" in
-  arm64 | x64) flavors=("$flavor") ;;
-  all) flavors=(arm64 x64) ;;
-  *) die "flavor is arm64, x64 or all: $flavor" ;;
+  arm32 | arm64 | x64) flavors=("$flavor") ;;
+  all) flavors=(arm32 arm64 x64) ;;
+  *) die "flavor is arm32, arm64, x64 or all: $flavor" ;;
 esac
 for arg in "${extra[@]}"; do
   case "$arg" in
@@ -105,7 +105,7 @@ else
 fi
 when=$(python3 "$ROOT/tooling/build_number.py" --decode "$code" 2>/dev/null || echo "custom")
 
-platform_of() { case "$1" in arm64) echo android-arm64 ;; x64) echo android-x64 ;; esac; }
+platform_of() { case "$1" in arm32) echo android-arm ;; arm64) echo android-arm64 ;; x64) echo android-x64 ;; esac; }
 
 # Beta channel token: handed to flutter in a JSON file (600, shredded on exit),
 # so it never shows up in the commands printed here.
