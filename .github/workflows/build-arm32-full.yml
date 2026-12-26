@@ -35,8 +35,18 @@ jobs:
           path: runtime/.cache/node/v24.22.3/node-v24.22.3-linux-armv7l.tar.xz
           key: node-armv7l-24.22.3-v1
       - name: Build Node armv7 if needed
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ ! -f runtime/.cache/node/v24.22.3/node-v24.22.3-linux-armv7l.tar.xz ]; then
+          F=runtime/.cache/node/v24.22.3/node-v24.22.3-linux-armv7l.tar.xz
+          if [ ! -f "$F" ]; then
+            RUN=$(gh run list -R "$GITHUB_REPOSITORY" -w build-node-armv7.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId' 2>/dev/null || true)
+            if [ -n "$RUN" ] && [ "$RUN" != "null" ]; then
+              mkdir -p runtime/.cache/node/v24.22.3
+              gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n node-linux-armv7l -D runtime/.cache/node/v24.22.3 || true
+            fi
+          fi
+          if [ ! -f "$F" ]; then
             bash runtime/build-node-armv7.sh
           fi
       - name: Build armhf runtime
