@@ -9,7 +9,7 @@ jobs:
       - name: Install ARM cross toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf
+          sudo apt-get install -y gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf gcc-multilib g++-multilib
       - name: Build Node 24 armv7l
         run: bash runtime/build-node-armv7.sh
       - name: Upload Node tarball
