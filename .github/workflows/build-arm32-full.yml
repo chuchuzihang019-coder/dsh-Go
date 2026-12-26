@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       # GitHub-hosted runners are outside China; the Aliyun mirror gave 502s.
       DSH_MAVEN_MIRRORS: "0"
@@ -31,7 +31,7 @@ jobs:
         run: |
           sudo dpkg --add-architecture i386
           sudo apt-get update
-          sudo apt-get install -y gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf gcc-15-multilib g++-15-multilib libc6-dev-i386 linux-libc-dev:i386 clang gnupg xz-utils
+          sudo apt-get install -y gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf gcc-13-multilib g++-13-multilib libc6-dev-i386 linux-libc-dev:i386 gnupg xz-utils
       - name: Restore Node armv7 cache
         uses: actions/cache@v4
         with:
