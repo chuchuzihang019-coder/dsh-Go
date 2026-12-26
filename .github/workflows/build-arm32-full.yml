@@ -31,7 +31,7 @@ jobs:
         run: |
           sudo dpkg --add-architecture i386
           sudo apt-get update
-          sudo apt-get install -y gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf gcc-13-multilib g++-13-multilib libc6-dev-i386 linux-libc-dev:i386 gnupg xz-utils
+          sudo apt-get install -y gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf clang libc6-dev-i386 lib32stdc++-13-dev lib32gcc-13-dev linux-libc-dev:i386 gnupg xz-utils
       - name: Restore Node armv7 cache
         uses: actions/cache@v4
         with:
