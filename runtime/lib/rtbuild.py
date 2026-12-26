@@ -54,6 +54,7 @@ def upgrade_descriptor(abi, ubuntu_version, base_sha, deb_shas, python_sha):
 ABI = {
     "arm64-v8a": {"machine": 183, "npm_cpu": "arm64", "node": "arm64", "ubuntu": "arm64", "termux": "aarch64"},
     "x86_64": {"machine": 62, "npm_cpu": "x64", "node": "x64", "ubuntu": "amd64", "termux": "x86_64"},
+    "armeabi-v7a": {"machine": 40, "npm_cpu": "arm", "node": "armv7l", "ubuntu": "armhf", "termux": "arm"},
 }
 # Engine ELFs that ship with DWARF (x64 ORT has none). The packaged copy is blanked by
 # blank_debug_sections; the original goes to <report dir>/debug/ for symbolication.
@@ -914,8 +915,11 @@ def dsh_drop_reason(rel, abi, prune_dev):
                 return "foreign-platform-package"
     if "prebuilds" in parts:
         i = parts.index("prebuilds")
-        if i + 1 < len(parts) and not parts[i + 1].startswith("linux-" + ABI[abi]["npm_cpu"]):
-            return "foreign-prebuild"
+        cpu = ABI[abi]["npm_cpu"]
+        if i + 1 < len(parts):
+            plat = parts[i + 1]
+            if not (plat == "linux-" + cpu or plat.startswith("linux-" + cpu + "-")):
+                return "foreign-prebuild"
         if i + 1 < len(parts) and "musl" in parts[i + 1]:
             return "foreign-prebuild"
     low = rel.lower()
@@ -1910,7 +1914,11 @@ def cmd_manifest(args):
             "schema": 2,
             "defaultEnabled": False,
             "preload": "/opt/dsh-go/direct/preload.mjs",
-            "loader": "/usr/lib/" + ("x86_64-linux-gnu/ld-linux-x86-64.so.2" if args.abi == "x86_64" else "aarch64-linux-gnu/ld-linux-aarch64.so.1"),
+            "loader": {
+                "x86_64": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+                "arm64-v8a": "/usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1",
+                "armeabi-v7a": "/usr/lib/arm-linux-gnueabihf/ld-linux-armhf.so.3",
+            }[args.abi],
             "paths": "typed guest/physical path seams; same-path PRoot alias only for direct or a prior direct preparation",
             "safeMode": "proot",
             "tls": "Node bundled CA defaults; explicit extra CA environment retained",
