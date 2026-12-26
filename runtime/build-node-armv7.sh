@@ -18,20 +18,19 @@ fi
 rm -rf "node-v$NODE_VERSION" install stage
 tar -xJf "node-v$NODE_VERSION.tar.xz"
 
-# Target compiler: clang cross-compiling to arm-linux-gnueabihf. GCC 15 (both
-# native and arm-linux-gnueabihf) fails on V8's turboshaft Tuple<> templates.
-export CC="clang --target=arm-linux-gnueabihf -U__ILP32__"
-export CXX="clang++ --target=arm-linux-gnueabihf -U__ILP32__"
+# Ubuntu 24.04 runner (gcc 13) keeps the armv7 Node on glibc 2.39, matching the
+# noble armhf rootfs. Host tools are built as ia32 (-m32) because V8 only allows
+# an arm target from an arm or ia32 host.
+export CC=arm-linux-gnueabihf-gcc
+export CXX=arm-linux-gnueabihf-g++
 export AR=arm-linux-gnueabihf-ar
 export RANLIB=arm-linux-gnueabihf-ranlib
-export LINK="clang++ --target=arm-linux-gnueabihf -U__ILP32__"
-# V8 only allows target arm from arm or ia32 hosts. Build the host toolset as
-# 32-bit x86 (runs natively on the x86_64 runner) so host_arch_cc() reports ia32.
-export CC_host="clang -m32"
-export CXX_host="clang++ -m32"
+export LINK=arm-linux-gnueabihf-g++
+export CC_host="gcc -m32"
+export CXX_host="g++ -m32"
 export AR_host=ar
 export RANLIB_host=ranlib
-export LINK_host="clang++ -m32"
+export LINK_host="g++ -m32"
 
 cd "node-v$NODE_VERSION"
 ./configure --dest-cpu=arm --dest-os=linux --cross-compiling   --with-arm-float-abi=hard --with-arm-fpu=vfpv3-d16 --prefix=/usr/local
