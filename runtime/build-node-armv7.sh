@@ -23,6 +23,11 @@ export CXX=arm-linux-gnueabihf-g++
 export AR=arm-linux-gnueabihf-ar
 export RANLIB=arm-linux-gnueabihf-ranlib
 export LINK=arm-linux-gnueabihf-g++
+export CC_host=gcc
+export CXX_host=g++
+export AR_host=ar
+export RANLIB_host=ranlib
+export LINK_host=g++
 
 cd "node-v$NODE_VERSION"
 ./configure --dest-cpu=arm --dest-os=linux --cross-compiling   --with-arm-float-abi=hard --with-arm-fpu=vfpv3-d16 --prefix=/usr/local
