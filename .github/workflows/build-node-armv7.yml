@@ -10,7 +10,7 @@ jobs:
         run: |
           sudo dpkg --add-architecture i386
           sudo apt-get update
-          sudo apt-get install -y gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf gcc-15-multilib g++-15-multilib libc6-dev-i386 linux-libc-dev:i386
+          sudo apt-get install -y gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf gcc-15-multilib g++-15-multilib libc6-dev-i386 linux-libc-dev:i386 clang
       - name: Build Node 24 armv7l
         run: bash runtime/build-node-armv7.sh
       - name: Upload Node tarball
