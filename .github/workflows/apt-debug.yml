@@ -1,0 +1,22 @@
+name: apt-debug
+on:
+  workflow_dispatch:
+jobs:
+  dbg:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          set +e
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          for combo in \
+            "gcc-arm-linux-gnueabihf" \
+            "gcc-arm-linux-gnueabihf libc6-dev-i386" \
+            "gcc-arm-linux-gnueabihf lib32stdc++-13-dev lib32gcc-13-dev" \
+            "gcc-arm-linux-gnueabihf linux-libc-dev:i386" \
+            "gcc-arm-linux-gnueabihf clang" \
+            "gcc-arm-linux-gnueabihf libc6-dev-i386 lib32stdc++-13-dev lib32gcc-13-dev" \
+            "gcc-arm-linux-gnueabihf libc6-dev-i386 lib32stdc++-13-dev lib32gcc-13-dev linux-libc-dev:i386"; do
+            echo "===== $combo"
+            apt-get install -s $combo 2>&1 | tail -8
+          done
