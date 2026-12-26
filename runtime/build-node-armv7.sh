@@ -25,11 +25,11 @@ export RANLIB=arm-linux-gnueabihf-ranlib
 export LINK=arm-linux-gnueabihf-g++
 # V8 only allows target arm from arm or ia32 hosts. Build the host toolset as
 # 32-bit x86 (runs natively on the x86_64 runner) so host_arch_cc() reports ia32.
-export CC_host="gcc -m32 -Wno-template-body"
-export CXX_host="g++ -m32 -Wno-template-body"
+export CC_host="clang -m32"
+export CXX_host="clang++ -m32"
 export AR_host=ar
 export RANLIB_host=ranlib
-export LINK_host="g++ -m32"
+export LINK_host="clang++ -m32"
 
 cd "node-v$NODE_VERSION"
 ./configure --dest-cpu=arm --dest-os=linux --cross-compiling   --with-arm-float-abi=hard --with-arm-fpu=vfpv3-d16 --prefix=/usr/local
