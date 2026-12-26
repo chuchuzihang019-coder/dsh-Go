@@ -21,16 +21,16 @@ tar -xJf "node-v$NODE_VERSION.tar.xz"
 # Ubuntu 24.04 runner (gcc 13) keeps the armv7 Node on glibc 2.39, matching the
 # noble armhf rootfs. Host tools are built as ia32 (-m32) because V8 only allows
 # an arm target from an arm or ia32 host.
-export CC=arm-linux-gnueabihf-gcc
-export CXX=arm-linux-gnueabihf-g++
+export CC="clang-20 --target=arm-linux-gnueabihf -U__ILP32__"
+export CXX="clang++-20 --target=arm-linux-gnueabihf -U__ILP32__"
 export AR=arm-linux-gnueabihf-ar
 export RANLIB=arm-linux-gnueabihf-ranlib
-export LINK=arm-linux-gnueabihf-g++
-export CC_host="gcc -m32"
-export CXX_host="g++ -m32"
+export LINK="clang++-20 --target=arm-linux-gnueabihf -U__ILP32__"
+export CC_host="clang-20 -m32"
+export CXX_host="clang++-20 -m32"
 export AR_host=ar
 export RANLIB_host=ranlib
-export LINK_host="g++ -m32"
+export LINK_host="clang++-20 -m32"
 
 cd "node-v$NODE_VERSION"
 ./configure --dest-cpu=arm --dest-os=linux --cross-compiling   --with-arm-float-abi=hard --with-arm-fpu=vfpv3-d16 --prefix=/usr/local
