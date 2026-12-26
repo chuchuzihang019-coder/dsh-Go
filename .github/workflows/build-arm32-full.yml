@@ -27,7 +27,7 @@ jobs:
       - name: Install cross toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf gnupg xz-utils
+          sudo apt-get install -y gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf gcc-multilib g++-multilib gnupg xz-utils
       - name: Restore Node armv7 cache
         uses: actions/cache@v4
         with:
