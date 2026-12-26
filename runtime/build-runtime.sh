@@ -76,16 +76,21 @@ PBS_MIRROR="https://registry.npmmirror.com/-/binary/python-build-standalone"
 declare -A PIN=(
   [ubuntu-base-24.04.5-base-arm64.tar.gz]=a91d5a93010193712d346d761372b7c9db6dfcf093893161c64ca107f05914f2
   [ubuntu-base-24.04.5-base-amd64.tar.gz]=e77b6f10c2590cef872b33ee9f635a0e3fd1f57fb074c0e52b5c7f56147a0c86
+  [ubuntu-base-24.04.5-base-armhf.tar.gz]=4fcee4d278f1c5232e085a021a85e4c6cef3853557a88d98ff380b5e5d5841bb
   [node-v24.22.3-linux-arm64.tar.xz]=6e51a2ada00f0011cc266f65d98922b403d7ad88f809ca2aa615a5fe1ce6e86c
   [node-v24.22.3-linux-x64.tar.xz]=4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb
   [proot_5.1.107.105_aarch64.deb]=da329490a50b9708d3be17357013cb3cd1c20b84c1849b51d437cb19ea2b1439
   [proot_5.1.107.105_x86_64.deb]=34ffe5451db21351365202c4932b0713d668628c34aad4a04046fe2dacc9e388
+  [proot_5.1.107.105_arm.deb]=6f09d7c90c516b1d83a4260fa7cb6735d3b80bb672b2a7a94cecb2f72382d72e
   [libtalloc_2.6.0_aarch64.deb]=9e1a28ccd53d96cf3f45ee51275f006f642cada4ee551dc38a1a96d4978d753d
   [libtalloc_2.6.0_x86_64.deb]=55769ac31bb6ff4ac4ef3df9e12d4d78a48ac788047d3b45581bdcf577c93fff
+  [libtalloc_2.6.0_arm.deb]=4d158f3035a909f68ee3fe52533101b9437d3ee780382c54f5e4128ee66e96dc
   [libandroid-shmem_0.7_aarch64.deb]=0da3a24d558b93c92bcf8d611e0826a99ff96e396b148e6cdf33b47c47c57ff6
   [libandroid-shmem_0.7_x86_64.deb]=ffa9e4c87467b158b148d0ff92dda796aa038276c2075af3269cdcdb06f25797
+  [libandroid-shmem_0.7_arm.deb]=5832fd11dca9be2a288dd8fbc2b2799b289c812c7a8764f1f8234c425aa64ce5
   [cpython-3.12.15+20261021-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz]=b4567aa5a11f51b540c4dfd9e082ebf23e554f8ac17b85caa6cea23e83693394
   [cpython-3.12.15+20261021-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz]=6d7521138fd33afddc1ccd08abb007d9a2829e38117c2576f9efdc0ec73ce772
+  [cpython-3.12.15+20261021-armv7-unknown-linux-gnueabihf-install_only_stripped.tar.gz]=7a807f31b7ea4f6704ddedad1a120a94fd3e0dd274e196004df2629864797422
   # GPL-2.0 source of the proot binary (same archive Termux's build recipe pins); used for COPYING.
   [proot-v5.1.107.105.zip]=d41ccba799f2998b19f13b89cf1bcc756cdd1f264f8d74f41fbf6bcf77990971
 )
@@ -160,7 +165,13 @@ ubuntu_base() {  # $1 = ubuntu arch; echoes path
   printf '%s' "$dir/$name"
 }
 
-node_dist() {  # $1 = node arch (arm64|x64); echoes path
+node_dist() {  # $1 = node arch (arm64|x64|armv7l); echoes path
+  if [[ "$1" == armv7l ]]; then
+    local prebuilt="$CACHE/node/v$NODE_VERSION/node-v${NODE_VERSION}-linux-armv7l.tar.xz"
+    [[ -f "$prebuilt" ]] || die "armv7l Node tarball not prebuilt: $prebuilt (run runtime/build-node-armv7.sh)"
+    printf '%s' "$prebuilt"
+    return 0
+  fi
   local name="node-v${NODE_VERSION}-linux-$1.tar.xz" dir="$CACHE/node/v$NODE_VERSION"
   local pin; pin="$(pin_of "$name")"
   if [[ -z "$pin" ]]; then
@@ -241,8 +252,10 @@ PYEOF
 
 # Relocatable CPython (python-build-standalone, install_only_stripped). Checksums come from the
 # checked-in pins, or SHA256SUMS on GitHub for an unpinned version override.
-python_dist() {  # $1 = aarch64|x86_64; echoes path
-  local name="cpython-${PYTHON_VERSION}+${PBS_RELEASE}-$1-unknown-linux-gnu-install_only_stripped.tar.gz"
+python_dist() {  # $1 = aarch64|x86_64|arm; echoes path
+  local suffix="$1-unknown-linux-gnu"
+  [[ "$1" == arm ]] && suffix="armv7-unknown-linux-gnueabihf"
+  local name="cpython-${PYTHON_VERSION}+${PBS_RELEASE}-${suffix}-install_only_stripped.tar.gz"
   local dir="$CACHE/python/$PBS_RELEASE" pin; pin="$(pin_of "$name")"
   if [[ -z "$pin" ]]; then
     fetch "$PBS_OFFICIAL/$PBS_RELEASE/SHA256SUMS" "$dir/SHA256SUMS"
@@ -383,7 +396,8 @@ build_abi() {
   case "$abi" in
     arm64-v8a) ubuntu_arch=arm64; node_arch=arm64; npm_cpu=arm64; termux_arch=aarch64; elf_name="ARM aarch64" ;;
     x86_64)    ubuntu_arch=amd64; node_arch=x64;   npm_cpu=x64;   termux_arch=x86_64;  elf_name="x86-64" ;;
-    *) die "unknown ABI $abi (use arm64-v8a or x86_64)" ;;
+    armeabi-v7a) ubuntu_arch=armhf; node_arch=armv7l; npm_cpu=arm; termux_arch=arm; elf_name="ARM, EABI5" ;;
+    *) die "unknown ABI $abi (use arm64-v8a, x86_64 or armeabi-v7a)" ;;
   esac
   log "=== $abi ==="
   local work="$WORK/$abi" out="$OUT/$abi"
@@ -517,7 +531,7 @@ PYEOF
   done
   python3 -I - "$out/build-report.json" "$abi" <<'PYEOF' || bad=1
 import json, sys
-r = json.load(open(sys.argv[1])); want = {"arm64-v8a": "aarch64", "x86_64": "x86-64"}[sys.argv[2]]
+r = json.load(open(sys.argv[1])); want = {"arm64-v8a": "aarch64", "x86_64": "x86-64", "armeabi-v7a": "arm"}[sys.argv[2]]
 wrong = [e["path"] for e in r["elf"] if e["machine"] != want]
 print("rootfs ELF objects: %d, wrong-arch: %d, warnings: %d" % (len(r["elf"]), len(wrong), len(r["warnings"])), file=sys.stderr)
 sys.exit(1 if wrong else 0)
@@ -531,7 +545,7 @@ write_index() {
 import json, os, sys
 out = sys.argv[1]
 index = {"schema": 1, "abis": {}}
-for abi in ("x86_64", "arm64-v8a"):
+for abi in ("x86_64", "arm64-v8a", "armeabi-v7a"):
     p = os.path.join(out, abi, "assets", "runtime", "manifest.json")
     if not os.path.isfile(p):
         continue
