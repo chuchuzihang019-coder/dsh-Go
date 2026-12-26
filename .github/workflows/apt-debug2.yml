@@ -1,0 +1,28 @@
+name: apt-debug2
+on:
+  workflow_dispatch:
+jobs:
+  dbg:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          set +e
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          for combo in \
+            "gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf clang libc6-dev:i386 lib32stdc++-13-dev lib32gcc-13-dev linux-libc-dev:i386" \
+            "gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf clang libc6-dev:i386" \
+            "libc6-dev-armhf-cross libstdc++-13-dev-armhf-cross binutils-arm-linux-gnueabihf clang libc6-dev:i386"; do
+            echo "===== $combo"
+            apt-get install -s $combo 2>&1 | tail -8
+          done
+      - run: |
+          set -e
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf clang libc6-dev:i386 lib32stdc++-13-dev lib32gcc-13-dev linux-libc-dev:i386
+          echo 'int main(){return 0;}' > /tmp/t.c
+          clang -m32 /tmp/t.c -o /tmp/t32 && /tmp/t32 && echo "C32 OK"
+          printf '#include <iostream>\nint main(){std::cout<<"CXX32 OK"<<std::endl;}\n' > /tmp/t.cpp
+          clang++ -m32 /tmp/t.cpp -o /tmp/t32pp && /tmp/t32pp
+          arm-linux-gnueabihf-gcc --version | head -1
