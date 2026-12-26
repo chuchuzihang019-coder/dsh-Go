@@ -157,7 +157,8 @@ android {
             jniLibs.srcDir(File(rootPtyOut, "jniLibs"))
         }
         getByName("arm32") {
-            // remote-only client: no bundled Linux runtime
+            assets.srcDir(File(runtimeOut, "armeabi-v7a/assets"))
+            jniLibs.srcDir(File(runtimeOut, "armeabi-v7a/jniLibs"))
         }
         getByName("arm64") {
             assets.srcDir(File(runtimeOut, "arm64-v8a/assets"))
