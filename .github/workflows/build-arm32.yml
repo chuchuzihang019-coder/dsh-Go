@@ -9,6 +9,7 @@ jobs:
       - name: Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: 3.47.7
           channel: stable
           cache: true
       - name: Java 17
@@ -18,6 +19,11 @@ jobs:
           java-version: '17'
       - name: Accept Android licenses
         run: yes | flutter doctor --android-licenses || true
+      - name: Install NDK 28.2
+        run: |
+          SDKM=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager | head -1)
+          echo "sdkmanager=$SDKM"
+          yes | "$SDKM" "ndk;28.2.13676358" || true
       - name: pub get
         run: flutter pub get
         working-directory: app
