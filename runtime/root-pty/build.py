@@ -31,6 +31,7 @@ ANDROID_API = 26
 ABIS = {
     "arm64-v8a": ("aarch64", 183),
     "x86_64": ("x86_64", 62),
+    "armeabi-v7a": ("armv7a", 40),
 }
 COMPILE_FLAGS = [
     "-O2",
@@ -80,11 +81,13 @@ def audit_artifact(path, abi):
     data = path.read_bytes()
     elf = Elf(data)
     _, machine = ABIS[abi]
-    # PIE executables are 64-bit ET_DYN (3) with PT_INTERP=/system/bin/linker64.
-    if elf.bits != 64 or elf.type != 3 or elf.machine != machine:
-        raise ValueError(f"{abi}: expected a 64-bit PIE (ET_DYN) for machine {machine}")
+    bits = 64 if machine in (183, 62) else 32
+    # PIE executables are ET_DYN (3); 64-bit uses /system/bin/linker64, 32-bit uses /system/bin/linker.
+    if elf.bits != bits or elf.type != 3 or elf.machine != machine:
+        raise ValueError(f"{abi}: expected a {bits}-bit PIE (ET_DYN) for machine {machine}")
     interp = elf.interp()
-    if interp != "/system/bin/linker64":
+    want_interp = "/system/bin/linker64" if bits == 64 else "/system/bin/linker"
+    if interp != want_interp:
         raise ValueError(f"{abi}: unexpected PT_INTERP: {interp!r}")
     needed = elf.dyn_strings()["needed"]
     extra = [lib for lib in needed if lib not in ("libc.so", "libdl.so")]
@@ -136,7 +139,10 @@ def build(runtime, ndk, output=None):
         staged = scratch / "out"
         artifacts = []
         for abi, (arch, _) in ABIS.items():
-            target = f"--target={arch}-linux-android{ANDROID_API}"
+            if abi == "armeabi-v7a":
+                target = f"--target=armv7a-linux-androideabi{ANDROID_API}"
+            else:
+                target = f"--target={arch}-linux-android{ANDROID_API}"
             obj = scratch / f"dsh_pty_{abi}.o"
             subprocess.run(
                 [str(tools["clang"]), target, *COMPILE_FLAGS, "-c", str(src), "-o", str(obj)],
