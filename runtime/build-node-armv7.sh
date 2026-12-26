@@ -18,11 +18,13 @@ fi
 rm -rf "node-v$NODE_VERSION" install stage
 tar -xJf "node-v$NODE_VERSION.tar.xz"
 
-export CC=arm-linux-gnueabihf-gcc
-export CXX=arm-linux-gnueabihf-g++
+# Target compiler: clang cross-compiling to arm-linux-gnueabihf. GCC 15 (both
+# native and arm-linux-gnueabihf) fails on V8's turboshaft Tuple<> templates.
+export CC="clang --target=arm-linux-gnueabihf"
+export CXX="clang++ --target=arm-linux-gnueabihf"
 export AR=arm-linux-gnueabihf-ar
 export RANLIB=arm-linux-gnueabihf-ranlib
-export LINK=arm-linux-gnueabihf-g++
+export LINK="clang++ --target=arm-linux-gnueabihf"
 # V8 only allows target arm from arm or ia32 hosts. Build the host toolset as
 # 32-bit x86 (runs natively on the x86_64 runner) so host_arch_cc() reports ia32.
 export CC_host="clang -m32"
