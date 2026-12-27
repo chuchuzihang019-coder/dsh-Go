@@ -1,6 +1,10 @@
 name: build-node-armv7
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-node-armv7.yml'
+      - 'runtime/build-node-armv7.sh'
 jobs:
   build:
     runs-on: ubuntu-24.04
