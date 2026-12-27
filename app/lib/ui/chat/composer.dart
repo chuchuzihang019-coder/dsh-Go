@@ -833,8 +833,15 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
                 row,
               ],
             );
+            // Round watch windows (logical width ~226): keep the send/mic key
+            // inside the visible circle by reserving an extra right inset.
             final padded = Padding(
-              padding: EdgeInsets.fromLTRB(leading == null ? 18 : _keyGap, _keyGap, _keyGap, _keyGap),
+              padding: EdgeInsets.fromLTRB(
+                leading == null ? 18 : _keyGap,
+                _keyGap,
+                _keyGap + (narrowScreen ? 34 : 0),
+                _keyGap,
+              ),
               child: content,
             );
             final closedBeamRadius = themeStyle.pack == null ? AppShape.xl : themeStyle.composerRadius;
