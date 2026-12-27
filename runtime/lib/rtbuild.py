@@ -1083,15 +1083,34 @@ def overlay_entries(runtime_info, with_python=False, with_pnpm=False, with_bridg
         if name.endswith(".mjs"):
             with open(os.path.join(DIRECT_SRC, name), "rb") as src:
                 E["opt/dsh-go/direct/" + name] = Entry("file", 0o644, data=src.read(), origin="overlay")
+    # 32-bit ARM has no native node-addon-require-builtin build (upstream ships
+    # arm64/x64 only, and its source has no linux/arm runtime probe). Node's
+    # --expose-internals lets user code require internal modules directly, so on
+    # armeabi-v7a the package is replaced with a tiny JS shim.
+    expose = runtime_info.get("abi") == "armeabi-v7a"
+    node_flags = " --expose-internals" if expose else ""
     f("usr/local/bin/dsh",
       "#!/bin/sh\n"
       "# dsh-app shim: run the bundled DeepSeek Harness CLI with the bundled Node.\n"
       "# `dsh web` prepares the local profile and preloads the boot cache.\n"
       "if [ \"$1\" = web ] || { [ \"$1\" = --profile ] && [ \"$2\" = dsh-app-safe ] &&\n"
       "    [ \"$3\" = --from-default-profile ] && [ \"$4\" = web ]; }; then\n"
-      "  exec /opt/node/bin/node --import=" + LOCAL_WEB + " /opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js \"$@\"\n"
+      "  exec /opt/node/bin/node" + node_flags + " --import=" + LOCAL_WEB + " /opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js \"$@\"\n"
       "fi\n"
-      "exec /opt/node/bin/node /opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js \"$@\"\n", 0o755)
+      "exec /opt/node/bin/node" + node_flags + " /opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js \"$@\"\n", 0o755)
+    if expose:
+        f("opt/dsh/node_modules/node-addon-require-builtin/lib/index.js",
+          "\"use strict\";\n"
+          "// dsh-app armeabi-v7a shim: there is no native binding for 32-bit ARM.\n"
+          "function requireBuiltin(id) {\n"
+          "  if (typeof id !== \"string\" || !id.startsWith(\"internal/\")) {\n"
+          "    throw new Error(\"not an internal module id: \" + String(id));\n"
+          "  }\n"
+          "  return require(id);\n"
+          "}\n"
+          "function isAllowedInternalId(id) { return typeof id === \"string\" && id.startsWith(\"internal/\"); }\n"
+          "function getNativeBindingInfo() { return { mode: \"expose-internals-shim\", product: \"require-builtin\", backend: \"napi\", abi: \"napi-v9\" }; }\n"
+          "module.exports = { requireBuiltin, isAllowedInternalId, getNativeBindingInfo };\n", 0o644)
     if with_pnpm:
         # what `npm i -g pnpm` creates under npm's global prefix (/usr/local)
         for name, target in PNPM_BINS.items():
