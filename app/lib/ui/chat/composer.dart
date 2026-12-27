@@ -567,9 +567,11 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
     voice?.ensureFresh();
     final themeStyle = DshThemeStyle.of(context);
     final themeHint = themeStyle.localized(themeStyle.components.composerHint);
-    // Watch-sized (round) windows: the phone keyboard layout leaves the
-    // composer send key under the clipped corner, so let the IME submit.
-    final narrowScreen = MediaQuery.sizeOf(context).width < 300;
+    // 480x480 round watches: the square layout puts the composer send key in a
+    // clipped corner. Detect by physical width so a custom display density
+    // (e.g. 220 vs the default 340 dpi) does not change the decision.
+    final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
+    final narrowScreen = MediaQuery.sizeOf(context).width * devicePixelRatio <= 480.5;
 
     // The chat page's pet stands on the composer's top edge (outside a pet
     // stage this is a plain pass-through).
@@ -839,7 +841,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
               padding: EdgeInsets.fromLTRB(
                 leading == null ? 18 : _keyGap,
                 _keyGap,
-                _keyGap + (narrowScreen ? 34 : 0),
+                _keyGap + (narrowScreen ? 72 / devicePixelRatio : 0),
                 _keyGap,
               ),
               child: content,
