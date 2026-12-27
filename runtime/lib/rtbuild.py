@@ -34,6 +34,7 @@ BOOT_CACHE = "/opt/dsh-go/boot-cache.mjs"
 BOOT_CACHE_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "boot", "boot-cache.mjs")
 LOCAL_WEB = "/opt/dsh-go/local-web.mjs"
 LOCAL_WEB_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "boot", "local-web.mjs")
+PREBUILT_ARM_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "prebuilt", "armv7")
 DIRECT_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "direct")
 PNPM_BINS = {"pnpm": "pnpm.mjs", "pnpx": "pnpx.mjs", "pn": "pnpm.mjs", "pnx": "pnpx.mjs"}
 # Only these app-owned paths may change during an engine upgrade. Python (including
@@ -1111,6 +1112,14 @@ def overlay_entries(runtime_info, with_python=False, with_pnpm=False, with_bridg
           "function isAllowedInternalId(id) { return typeof id === \"string\" && id.startsWith(\"internal/\"); }\n"
           "function getNativeBindingInfo() { return { mode: \"expose-internals-shim\", product: \"require-builtin\", backend: \"napi\", abi: \"napi-v9\" }; }\n"
           "module.exports = { requireBuiltin, isAllowedInternalId, getNativeBindingInfo };\n", 0o644)
+        # @deepseek-ai/node-addon-system publishes no linux-arm package either;
+        # its flock addon is a small Node-API C module, compiled for armv7 here.
+        f("opt/dsh/node_modules/@deepseek-ai/node-addon-system-linux-arm/package.json",
+          json.dumps({"name": "@deepseek-ai/node-addon-system-linux-arm", "version": "0.1.2",
+                      "os": ["linux"], "cpu": ["arm"]}) + "\n", 0o644)
+        with open(os.path.join(PREBUILT_ARM_DIR, "system.node"), "rb") as src:
+            E["opt/dsh/node_modules/@deepseek-ai/node-addon-system-linux-arm/bin/glibc/system.node"] = Entry(
+                "file", 0o755, data=src.read(), origin="overlay")
     if with_pnpm:
         # what `npm i -g pnpm` creates under npm's global prefix (/usr/local)
         for name, target in PNPM_BINS.items():
