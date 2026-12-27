@@ -378,6 +378,13 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
     widget.onSend();
   }
 
+  /// IME send action (watch profile): submit the draft like the send key.
+  void _imeSend() {
+    final draft = widget.controller.text.trim().isNotEmpty || widget.hasAttachments || widget.sendWhenEmpty;
+    final dictating = widget.voice?.active ?? false;
+    if (draft && widget.connected && !widget.busy && !dictating && !widget.fullscreen) _send();
+  }
+
   void _stop() {
     if (!widget.connected || !widget.sessionReady || widget.busy || widget.stopping) return;
     Feel.moment(Haptic.stopped, Cue.stopped);
@@ -560,6 +567,9 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
     voice?.ensureFresh();
     final themeStyle = DshThemeStyle.of(context);
     final themeHint = themeStyle.localized(themeStyle.components.composerHint);
+    // Watch-sized (round) windows: the phone keyboard layout leaves the
+    // composer send key under the clipped corner, so let the IME submit.
+    final narrowScreen = MediaQuery.sizeOf(context).width < 300;
 
     // The chat page's pet stands on the composer's top edge (outside a pet
     // stage this is a plain pass-through).
@@ -674,8 +684,9 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
                     minLines: fullscreen ? null : 1,
                     maxLines: fullscreen ? null : widget.maxLines,
                     textAlignVertical: fullscreen ? TextAlignVertical.top : null,
-                    keyboardType: TextInputType.multiline,
-                    textInputAction: TextInputAction.newline,
+                    keyboardType: narrowScreen ? TextInputType.text : TextInputType.multiline,
+                    textInputAction: narrowScreen ? TextInputAction.send : TextInputAction.newline,
+                    onSubmitted: narrowScreen ? (_) => _imeSend() : null,
                     textCapitalization: TextCapitalization.sentences,
                     style: textStyle,
                     cursorColor: theme.colorScheme.primary,
